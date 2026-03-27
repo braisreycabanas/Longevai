@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LongevAI — Tu analítica de sangre interpretada por IA</title>
+<meta name="description" content="Sube tu analítica de sangre y recibe en 60 segundos una interpretación personalizada desde la perspectiva de la longevidad. Por solo €7.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  /* ── RESET ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  /* ── TOKENS ── */
+  :root {
+    --bg: #0c0c0e;
+    --surface: #141416;
+    --surface2: #1c1c1f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --muted: #6b6b72;
+    --muted2: #9a9a9f;
+    --accent: #b8f060;
+    --accent-dim: rgba(184,240,96,0.12);
+    --accent-dimmer: rgba(184,240,96,0.06);
+    --warn: #f0b860;
+    --danger: #f06060;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-mono: 'DM Mono', 'Courier New', monospace;
+    --r: 10px;
+    --r-lg: 16px;
+  }
+
+  body {
+    font-family: var(--font-mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── UTILS ── */
+  .hidden { display: none !important; }
+  .accent { color: var(--accent); }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.1rem 2.5rem;
+    background: rgba(12,12,14,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 1.35rem; letter-spacing: -0.01em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent); font-style: italic; }
+  .nav-price {
+    font-size: 0.7rem; letter-spacing: 0.1em;
+    color: var(--muted2);
+    text-transform: uppercase;
+  }
+  .nav-price strong { color: var(--accent); }
+  .nav-btn {
+    background: var(--accent); color: #0c0c0e;
+    font-family: var(--font-mono); font-size: 0.72rem;
+    font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+    border: none; cursor: pointer; padding: 0.6rem 1.4rem;
+    border-radius: var(--r); transition: opacity 0.2s, transform 0.15s;
+  }
+  .nav-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8rem 2rem 5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; top: 20%; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(ellipse, rgba(184,240,96,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted2); margin-bottom: 2.5rem;
+    border: 1px solid var(--border2); border-radius: 20px;
+    padding: 0.4rem 1rem;
+  }
+  .dot-live {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 6vw, 5.5rem);
+    line-height: 1.08; letter-spacing: -0.02em;
+    max-width: 820px; margin-bottom: 2rem;
+  }
+  .hero h1 em { font-style: italic; color: var(--muted2); }
+  .hero p {
+    font-size: 0.9rem; line-height: 1.9; color: var(--muted2);
+    max-width: 480px; margin-bottom: 3rem;
+  }
+  .hero-cta {
+    display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  }
+  .btn-hero {
+    background: var(--accent); color: #0c0c0e;
+    font-family: var(--font-mono); font-size: 0.82rem;
+    font-weight: 500; letter-spacing: 0.06em;
+    border: none; cursor: pointer;
+    padding: 1.1rem 2.8rem; border-radius: var(--r);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-hero:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(184,240,96,0.25); }
+  .hero-sub {
+    font-size: 0.7rem; color: var(--muted); letter-spacing: 0.06em;
+  }
+  .hero-sub span { color: var(--muted2); }
+
+  /* ── SCROLL INDICATOR ── */
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  }
+  .scroll-line {
+    width: 1px; height: 40px; background: var(--border2);
+    animation: scroll-grow 1.5s ease-in-out infinite;
+  }
+  @keyframes scroll-grow {
+    0% { transform: scaleY(0); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+    51% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* ── HOW IT WORKS ── */
+  .section { padding: 6rem 2rem; max-width: 1000px; margin: 0 auto; }
+  .section-label {
+    font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 3.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .section-label::before, .section-label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .steps-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg); overflow: hidden;
+  }
+  .step {
+    background: var(--surface);
+    padding: 2rem 1.5rem;
+  }
+  .step-num {
+    font-size: 0.6rem; letter-spacing: 0.15em; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 1.2rem;
+  }
+  .step h3 {
+    font-family: var(--font-display);
+    font-size: 1.25rem; margin-bottom: 0.7rem; line-height: 1.2;
+  }
+  .step p { font-size: 0.78rem; color: var(--muted2); line-height: 1.8; }
+
+  /* ── WHAT YOU GET ── */
+  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .feature {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg); padding: 1.5rem;
+    transition: border-color 0.2s;
+  }
+  .feature:hover { border-color: var(--border2); }
+  .feature-icon {
+    width: 32px; height: 32px;
+    background: var(--accent-dim); border-radius: var(--r);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1rem;
+  }
+  .feature-icon svg { width: 16px; height: 16px; fill: var(--accent); }
+  .feature h4 { font-size: 0.88rem; font-weight: 500; margin-bottom: 0.4rem; }
+  .feature p { font-size: 0.75rem; color: var(--muted2); line-height: 1.7; }
+
+  /* ── PRICING ── */
+  .pricing-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--r-lg);
+    padding: 2.5rem;
+    max-width: 460px; margin: 0 auto;
+    text-align: center;
+  }
+  .price-tag {
+    font-family: var(--font-display);
+    font-size: 4rem; font-weight: 600;
+    color: var(--accent); line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+  .price-tag sup { font-size: 1.5rem; vertical-align: super; }
+  .price-desc { font-size: 0.75rem; color: var(--muted2); margin-bottom: 2rem; letter-spacing: 0.06em; }
+  .price-features { list-style: none; margin-bottom: 2rem; text-align: left; }
+  .price-features li {
+    font-size: 0.8rem; color: var(--muted2);
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .price-features li:last-child { border-bottom: none; }
+  .price-features li::before {
+    content: '✓'; color: var(--accent); font-weight: 500; flex-shrink: 0;
+  }
+  .btn-pay {
+    width: 100%; background: var(--accent); color: #0c0c0e;
+    font-family: var(--font-mono); font-size: 0.82rem; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    border: none; cursor: pointer; padding: 1.1rem;
+    border-radius: var(--r); transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-pay:hover { opacity: 0.88; transform: translateY(-1px); }
+  .secure-note {
+    font-size: 0.65rem; color: var(--muted); margin-top: 1rem;
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  }
+  .secure-note svg { width: 12px; height: 12px; fill: var(--muted); }
+
+  /* ── ANALYZER (post-payment) ── */
+  #analyzer-page {
+    min-height: 100vh;
+    padding: 7rem 2rem 4rem;
+    max-width: 700px; margin: 0 auto;
+  }
+  .analyzer-header { margin-bottom: 2.5rem; }
+  .analyzer-header h2 {
+    font-family: var(--font-display);
+    font-size: 2rem; margin-bottom: 0.5rem;
+  }
+  .analyzer-header p { font-size: 0.8rem; color: var(--muted2); line-height: 1.7; }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--r-lg);
+    padding: 2.5rem 2rem; text-align: center;
+    cursor: pointer; margin-bottom: 1.5rem;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .upload-zone:hover, .upload-zone.drag { background: var(--accent-dimmer); border-color: rgba(184,240,96,0.3); }
+  .upload-zone .icon {
+    width: 44px; height: 44px; background: var(--surface2);
+    border-radius: var(--r); display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+  }
+  .upload-zone .icon svg { width: 20px; height: 20px; fill: var(--muted2); }
+  .upload-zone h3 { font-size: 0.9rem; font-weight: 500; margin-bottom: 0.3rem; }
+  .upload-zone p { font-size: 0.73rem; color: var(--muted); }
+  #file-input { display: none; }
+
+  .divider {
+    display: flex; align-items: center; gap: 1rem;
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 1.5rem;
+  }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .fields-label { font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1.2rem; }
+  .markers-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+
+  .field {
+    background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r);
+    padding: 10px 12px;
+    transition: border-color 0.2s;
+  }
+  .field:focus-within { border-color: var(--border2); }
+  .field label { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; background: transparent; border: none; outline: none;
+    font-family: var(--font-mono); font-size: 0.82rem; color: var(--text);
+    font-weight: 500;
+  }
+  .field select option { background: var(--surface); }
+  .field .unit { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .btn-analyze {
+    width: 100%; background: var(--accent); color: #0c0c0e;
+    font-family: var(--font-mono); font-size: 0.82rem; font-weight: 500;
+    letter-spacing: 0.06em; border: none; cursor: pointer;
+    padding: 1.1rem; border-radius: var(--r);
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-analyze:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  /* ── LOADING ── */
+  #loading-page {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2rem;
+    padding: 2rem;
+  }
+  .loader-ring {
+    width: 52px; height: 52px;
+    border: 1.5px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading-msg {
+    font-size: 0.8rem; color: var(--muted2);
+    letter-spacing: 0.06em; text-align: center;
+  }
+  .loading-steps { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .loading-step {
+    font-size: 0.7rem; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+    transition: color 0.3s;
+  }
+  .loading-step.done { color: var(--accent); }
+  .loading-step.active { color: var(--text); }
+  .step-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  /* ── RESULT ── */
+  #result-page {
+    padding: 7rem 2rem 4rem;
+    max-width: 700px; margin: 0 auto;
+  }
+  .result-header { margin-bottom: 2rem; }
+  .result-header h2 {
+    font-family: var(--font-display);
+    font-size: 1.8rem; margin-bottom: 0.5rem;
+  }
+  .result-meta { font-size: 0.72rem; color: var(--muted); }
+
+  .score-row {
+    display: flex; align-items: center; gap: 1.5rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-lg); padding: 1.5rem; margin-bottom: 1rem;
+  }
+  .score-circle {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .score-num { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; color: var(--accent); line-height: 1; }
+  .score-den { font-size: 0.6rem; color: var(--muted); }
+  .score-text h3 { font-size: 1rem; font-weight: 500; margin-bottom: 0.3rem; }
+  .score-text p { font-size: 0.78rem; color: var(--muted2); line-height: 1.7; }
+
+  .markers-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+  .marker-pill {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 10px 12px;
+  }
+  .marker-pill .m-name { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 3px; }
+  .marker-pill .m-val { font-size: 0.9rem; font-weight: 500; margin-bottom: 2px; }
+  .marker-pill .m-status { font-size: 10px; font-weight: 500; }
+  .st-optimo { color: var(--accent); }
+  .st-normal { color: var(--accent); }
+  .st-mejorable { color: var(--warn); }
+  .st-alerta { color: var(--danger); }
+
+  .result-block {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-lg); padding: 1.4rem; margin-bottom: 10px;
+  }
+  .result-block h3 {
+    font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1rem;
+  }
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 0.72rem; padding: 4px 12px; border-radius: 20px; font-weight: 500;
+  }
+  .tag-ok { background: rgba(184,240,96,0.1); color: var(--accent); }
+  .tag-warn { background: rgba(240,184,96,0.1); color: var(--warn); }
+
+  .recs-list { list-style: none; }
+  .recs-list li {
+    font-size: 0.8rem; color: var(--muted2); line-height: 1.7;
+    padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+    display: flex; gap: 0.8rem;
+  }
+  .recs-list li:last-child { border-bottom: none; }
+  .recs-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+
+  .disclaimer {
+    font-size: 0.68rem; color: var(--muted); line-height: 1.7;
+    background: var(--surface2); border-radius: var(--r);
+    padding: 0.9rem 1.1rem; margin-top: 1.5rem;
+    border-left: 2px solid var(--border2);
+  }
+  .btn-new {
+    margin-top: 1.5rem;
+    background: transparent; color: var(--muted2);
+    font-family: var(--font-mono); font-size: 0.75rem;
+    border: 1px solid var(--border2); border-radius: var(--r);
+    padding: 0.7rem 1.5rem; cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-new:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 2.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 0.06em;
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--muted2); }
+  .footer-links { display: flex; gap: 1.5rem; }
+
+  @media (max-width: 640px) {
+    nav { padding: 1rem 1.2rem; }
+    .nav-price { display: none; }
+    .steps-row { grid-template-columns: 1fr; }
+    .features { grid-template-columns: 1fr; }
+    .profile-grid, .markers-grid { grid-template-columns: repeat(2, 1fr); }
+    .markers-row { grid-template-columns: repeat(2, 1fr); }
+    .hero h1 { font-size: 2.4rem; }
+    .score-row { flex-direction: column; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     NAV
+══════════════════════════════════════════════ -->
+<nav>
+  <a href="#" class="nav-logo" onclick="showPage('landing')">Longev<span>AI</span></a>
+  <div class="nav-price">Un análisis · <strong>€7</strong></div>
+  <button class="nav-btn" onclick="scrollToPricing()">Analizar ahora</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     LANDING PAGE
+══════════════════════════════════════════════ -->
+<div id="landing-page">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-eyebrow">
+      <div class="dot-live"></div>
+      IA entrenada en biomarcadores de longevidad
+    </div>
+    <h1>Tu analítica de sangre,<br><em>interpretada de verdad.</em></h1>
+    <p>Sube tu PDF o introduce los valores. En 60 segundos tienes un informe personalizado desde la perspectiva de la longevidad — no rangos clínicos genéricos.</p>
+    <div class="hero-cta">
+      <button class="btn-hero" onclick="scrollToPricing()">Analizar mi analítica por €7</button>
+      <div class="hero-sub">Sin suscripción · <span>Resultado en menos de 1 minuto</span> · Pago seguro</div>
+    </div>
+    <div class="scroll-hint">
+      <span>Descubrir</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <div class="section">
+    <div class="section-label">Cómo funciona</div>
+    <div class="steps-row">
+      <div class="step">
+        <div class="step-num">Paso 01</div>
+        <h3>Sube o introduce</h3>
+        <p>Arrastra el PDF de tu analítica o introduce los valores manualmente. Glucosa, colesterol, vitamina D, ferritina y más.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">Paso 02</div>
+        <h3>La IA lo analiza</h3>
+        <p>Nuestro modelo interpreta cada marcador desde la perspectiva de la longevidad óptima, no solo los rangos de referencia estándar.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">Paso 03</div>
+        <h3>Recibes tu informe</h3>
+        <p>Puntuación de salud, áreas a optimizar, recomendaciones concretas y qué biomarcadores añadir en tu próxima analítica.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHAT YOU GET -->
+  <div class="section" style="padding-top:0;">
+    <div class="section-label">Qué incluye tu informe</div>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        </div>
+        <h4>Puntuación de longevidad</h4>
+        <p>Un score del 1 al 10 que resume tu estado de salud desde la perspectiva de la longevidad, no solo de la medicina convencional.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+        </div>
+        <h4>Interpretación personalizada</h4>
+        <p>Cada marcador analizado en función de tu edad, sexo y objetivos. No el mismo informe para todo el mundo.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        </div>
+        <h4>5 recomendaciones accionables</h4>
+        <p>Cambios concretos en suplementación, alimentación, ejercicio y estilo de vida basados en tus biomarcadores reales.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+        </div>
+        <h4>Próximos análisis a incluir</h4>
+        <p>Qué biomarcadores añadir en tu siguiente analítica para tener un perfil de longevidad más completo y preciso.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRICING -->
+  <div class="section" id="pricing-section" style="padding-top:0;">
+    <div class="section-label">Precio</div>
+    <div class="pricing-card">
+      <div class="price-tag"><sup>€</sup>7</div>
+      <div class="price-desc">Por análisis · Sin suscripción · Sin sorpresas</div>
+      <ul class="price-features">
+        <li>Informe completo de longevidad</li>
+        <li>Interpretación de hasta 15 biomarcadores</li>
+        <li>Personalizado por edad, sexo y objetivo</li>
+        <li>Análisis de PDF o entrada manual</li>
+        <li>5 recomendaciones concretas</li>
+        <li>Acceso inmediato al resultado</li>
+      </ul>
+      <button class="btn-pay" onclick="handlePayment()">Analizar mi analítica ahora</button>
+      <div class="secure-note">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        Pago seguro con Stripe · No guardamos tu analítica
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>© 2026 LongevAI</div>
+    <div class="footer-links">
+      <a href="#">Privacidad</a>
+      <a href="#">Términos</a>
+      <a href="mailto:hola@longevai.es">hola@longevai.es</a>
+    </div>
+  </footer>
+
+</div><!-- /landing-page -->
+
+<!-- ══════════════════════════════════════════════
+     ANALYZER PAGE (post-payment)
+══════════════════════════════════════════════ -->
+<div id="analyzer-page" class="hidden">
+  <div class="analyzer-header">
+    <h2>Tu análisis de longevidad</h2>
+    <p>Sube tu PDF o introduce los valores manualmente. Cuantos más marcadores incluyas, más preciso será tu informe.</p>
+  </div>
+
+  <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <div class="icon">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 15h8v2H8v-2zm0-4h8v2H8v-2z"/></svg>
+    </div>
+    <h3 id="upload-label">Arrastra tu PDF aquí o haz clic</h3>
+    <p>PDF de analítica de sangre · máx. 10MB</p>
+    <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
+  </div>
+
+  <div class="divider">o introduce los valores</div>
+
+  <div class="fields-label">Perfil</div>
+  <div class="profile-grid">
+    <div class="field">
+      <label>Edad</label>
+      <input type="number" id="age" placeholder="38" min="18" max="100">
+    </div>
+    <div class="field">
+      <label>Sexo</label>
+      <select id="sex">
+        <option value="hombre">Hombre</option>
+        <option value="mujer">Mujer</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Objetivo</label>
+      <select id="goal">
+        <option value="longevidad">Longevidad</option>
+        <option value="energia">Más energía</option>
+        <option value="rendimiento">Rendimiento</option>
+        <option value="peso">Perder peso</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="fields-label">Biomarcadores</div>
+  <div class="markers-grid">
+    <div class="field"><label>Glucosa</label><input type="number" id="m-glucosa" placeholder="90"><div class="unit">mg/dL</div></div>
+    <div class="field"><label>Colesterol total</label><input type="number" id="m-colesterol" placeholder="185"><div class="unit">mg/dL</div></div>
+    <div class="field"><label>HDL</label><input type="number" id="m-hdl" placeholder="58"><div class="unit">mg/dL</div></div>
+    <div class="field"><label>LDL</label><input type="number" id="m-ldl" placeholder="110"><div class="unit">mg/dL</div></div>
+    <div class="field"><label>Triglicéridos</label><input type="number" id="m-trig" placeholder="85"><div class="unit">mg/dL</div></div>
+    <div class="field"><label>Vitamina D</label><input type="number" id="m-vitd" placeholder="28"><div class="unit">ng/mL</div></div>
+    <div class="field"><label>Ferritina</label><input type="number" id="m-ferritina" placeholder="45"><div class="unit">ng/mL</div></div>
+    <div class="field"><label>TSH</label><input type="number" id="m-tsh" placeholder="2.1" step="0.1"><div class="unit">mUI/L</div></div>
+    <div class="field"><label>PCR ultrasensible</label><input type="number" id="m-pcr" placeholder="0.8" step="0.1"><div class="unit">mg/L</div></div>
+    <div class="field"><label>HbA1c</label><input type="number" id="m-hba1c" placeholder="5.2" step="0.1"><div class="unit">%</div></div>
+    <div class="field"><label>Vitamina B12</label><input type="number" id="m-b12" placeholder="380"><div class="unit">pg/mL</div></div>
+    <div class="field"><label>IGF-1</label><input type="number" id="m-igf1" placeholder="150"><div class="unit">ng/mL</div></div>
+  </div>
+
+  <button class="btn-analyze" id="analyze-btn" onclick="runAnalysis()">Generar mi informe de longevidad</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     LOADING PAGE
+══════════════════════════════════════════════ -->
+<div id="loading-page" class="hidden">
+  <div class="loader-ring"></div>
+  <div class="loading-steps">
+    <div class="loading-step" id="ls-1"><div class="step-dot"></div>Leyendo tus biomarcadores...</div>
+    <div class="loading-step" id="ls-2"><div class="step-dot"></div>Comparando con rangos de longevidad óptimos...</div>
+    <div class="loading-step" id="ls-3"><div class="step-dot"></div>Analizando patrones e interacciones...</div>
+    <div class="loading-step" id="ls-4"><div class="step-dot"></div>Generando recomendaciones personalizadas...</div>
+    <div class="loading-step" id="ls-5"><div class="step-dot"></div>Preparando tu informe...</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     RESULT PAGE
+══════════════════════════════════════════════ -->
+<div id="result-page" class="hidden">
+  <!-- rendered dynamically -->
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCRIPT
+══════════════════════════════════════════════ -->
+<script>
+/* ── CONFIG ──────────────────────────────────────────
+   Reemplaza estos valores antes de desplegar:
+   - STRIPE_PUBLISHABLE_KEY: tu clave pública de Stripe
+   - STRIPE_PRICE_ID: el ID del precio creado en Stripe
+   - ANTHROPIC_API_KEY: tu clave de la API de Anthropic
+   ─────────────────────────────────────────────────── */
+const CONFIG = {
+  STRIPE_PUBLISHABLE_KEY: 'pk_test_REEMPLAZA_CON_TU_CLAVE',
+  STRIPE_PRICE_ID: 'price_REEMPLAZA_CON_TU_PRICE_ID',
+  ANTHROPIC_API_KEY: 'sk-ant-REEMPLAZA_CON_TU_CLAVE',
+  SUCCESS_URL: window.location.href + '?paid=true',
+  CANCEL_URL: window.location.href,
+};
+
+/* ── STATE ── */
+let fileB64 = null;
+let fileType = null;
+
+/* ── PAGES ── */
+function showPage(page) {
+  ['landing-page','analyzer-page','loading-page','result-page'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+  document.getElementById(page + '-page').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+/* ── INIT: check if returning from Stripe ── */
+window.addEventListener('load', () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('paid') === 'true') {
+    showPage('analyzer');
+    // clean URL
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+});
+
+/* ── NAV ── */
+function scrollToPricing() {
+  document.getElementById('pricing-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ── PAYMENT ── */
+async function handlePayment() {
+  if (CONFIG.STRIPE_PUBLISHABLE_KEY.includes('REEMPLAZA')) {
+    // DEMO MODE: skip payment for testing
+    showPage('analyzer');
+    return;
+  }
+  const stripe = Stripe(CONFIG.STRIPE_PUBLISHABLE_KEY);
+  const { error } = await stripe.redirectToCheckout({
+    lineItems: [{ price: CONFIG.STRIPE_PRICE_ID, quantity: 1 }],
+    mode: 'payment',
+    successUrl: CONFIG.SUCCESS_URL,
+    cancelUrl: CONFIG.CANCEL_URL,
+  });
+  if (error) alert(error.message);
+}
+
+/* ── FILE UPLOAD ── */
+const dz = document.getElementById('drop-zone');
+document.getElementById('file-input').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  readFile(f);
+});
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  readFile(f);
+});
+
+function readFile(f) {
+  fileType = f.type;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    fileB64 = e.target.result.split(',')[1];
+    document.getElementById('upload-label').textContent = f.name + ' · listo';
+  };
+  reader.readAsDataURL(f);
+}
+
+/* ── ANALYSIS ── */
+async function runAnalysis() {
+  const markers = {
+    glucosa: document.getElementById('m-glucosa').value,
+    colesterol: document.getElementById('m-colesterol').value,
+    hdl: document.getElementById('m-hdl').value,
+    ldl: document.getElementById('m-ldl').value,
+    trigliceridos: document.getElementById('m-trig').value,
+    vitaminaD: document.getElementById('m-vitd').value,
+    ferritina: document.getElementById('m-ferritina').value,
+    tsh: document.getElementById('m-tsh').value,
+    pcr: document.getElementById('m-pcr').value,
+    hba1c: document.getElementById('m-hba1c').value,
+    b12: document.getElementById('m-b12').value,
+    igf1: document.getElementById('m-igf1').value,
+  };
+  const age = document.getElementById('age').value || '38';
+  const sex = document.getElementById('sex').value;
+  const goal = document.getElementById('goal').value;
+
+  const hasData = fileB64 || Object.values(markers).some(v => v !== '');
+  if (!hasData) { alert('Introduce al menos un valor o sube tu PDF para continuar.'); return; }
+
+  document.getElementById('analyze-btn').disabled = true;
+  showPage('loading');
+  animateLoadingSteps();
+
+  const filledMarkers = Object.entries(markers).filter(([,v]) => v !== '');
+  const prompt = `Eres un experto en medicina de longevidad, optimización de biomarcadores y healthspan. Analiza los siguientes datos y genera un informe personalizado de longevidad.
+
+Perfil:
+- Edad: ${age} años
+- Sexo: ${sex}
+- Objetivo: ${goal}
+
+Biomarcadores:
+${filledMarkers.map(([k,v]) => `- ${k}: ${v}`).join('\n') || '(ver PDF adjunto)'}
+
+${fileB64 ? 'Se ha adjuntado la analítica en formato PDF/imagen. Extrae todos los valores que encuentres y úsalos en el análisis.' : ''}
+
+Responde ÚNICAMENTE con JSON válido, sin markdown ni texto fuera del JSON:
+{
+  "score": <1-10>,
+  "scoreLabel": "Excelente|Buena|Mejorable|Preocupante",
+  "resumen": "<2-3 frases de resumen ejecutivo del perfil de longevidad>",
+  "marcadores": [
+    { "nombre": "<nombre>", "valor": "<valor con unidad>", "estado": "optimo|normal|mejorable|alerta", "nota": "<interpretación breve longevidad>" }
+  ],
+  "puntosFuertes": ["<punto 1>", "<punto 2>"],
+  "areasOptimizar": ["<área 1>", "<área 2>", "<área 3>"],
+  "recomendaciones": ["<rec 1>", "<rec 2>", "<rec 3>", "<rec 4>", "<rec 5>"],
+  "proximosAnalisis": ["<bio 1>", "<bio 2>", "<bio 3>"]
+}`;
+
+  try {
+    let messages;
+    if (fileB64) {
+      const mt = fileType || 'application/pdf';
+      messages = [{ role: 'user', content: [
+        { type: mt.startsWith('image') ? 'image' : 'document',
+          source: { type: 'base64', media_type: mt, data: fileB64 } },
+        { type: 'text', text: prompt }
+      ]}];
+    } else {
+      messages = [{ role: 'user', content: prompt }];
+    }
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages
+      })
+    });
+
+    const data = await resp.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    showPage('result');
+    renderResult(result, { age, sex, goal });
+
+  } catch(e) {
+    showPage('analyzer');
+    document.getElementById('analyze-btn').disabled = false;
+    alert('Error al generar el informe. Verifica los datos e inténtalo de nuevo.');
+  }
+}
+
+function animateLoadingSteps() {
+  const steps = ['ls-1','ls-2','ls-3','ls-4','ls-5'];
+  let i = 0;
+  const go = () => {
+    if (i > 0) document.getElementById(steps[i-1])?.classList.replace('active','done');
+    if (i < steps.length) {
+      document.getElementById(steps[i]).classList.add('active');
+      i++;
+      setTimeout(go, 900);
+    }
+  };
+  go();
+}
+
+/* ── RENDER RESULT ── */
+function stClass(s) {
+  const m = { optimo:'st-optimo', normal:'st-normal', mejorable:'st-mejorable', alerta:'st-alerta' };
+  return m[s] || 'st-normal';
+}
+function stLabel(s) {
+  const m = { optimo:'Óptimo', normal:'Normal', mejorable:'Mejorable', alerta:'Alerta' };
+  return m[s] || s;
+}
+function scoreBorder(n) {
+  if (n >= 8) return '#b8f060';
+  if (n >= 5) return '#f0b860';
+  return '#f06060';
+}
+
+function renderResult(r, profile) {
+  const el = document.getElementById('result-page');
+  const now = new Date().toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' });
+
+  el.innerHTML = `
+    <div class="result-header">
+      <h2>Tu informe de longevidad</h2>
+      <div class="result-meta">${profile.age} años · ${profile.sex} · objetivo: ${profile.goal} · ${now}</div>
+    </div>
+
+    <div class="score-row">
+      <div class="score-circle" style="border-color:${scoreBorder(r.score)}">
+        <div class="score-num" style="color:${scoreBorder(r.score)}">${r.score}</div>
+        <div class="score-den">/10</div>
+      </div>
+      <div class="score-text">
+        <h3>${r.scoreLabel}</h3>
+        <p>${r.resumen}</p>
+      </div>
+    </div>
+
+    ${r.marcadores && r.marcadores.length ? `
+    <div class="markers-row">
+      ${r.marcadores.map(m => `
+        <div class="marker-pill">
+          <div class="m-name">${m.nombre}</div>
+          <div class="m-val">${m.valor}</div>
+          <div class="m-status ${stClass(m.estado)}">${stLabel(m.estado)}</div>
+        </div>
+      `).join('')}
+    </div>` : ''}
+
+    <div class="result-block">
+      <h3>Puntos fuertes</h3>
+      <div class="tags-wrap">
+        ${r.puntosFuertes.map(p => `<span class="tag tag-ok">${p}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="result-block">
+      <h3>Áreas a optimizar</h3>
+      <div class="tags-wrap">
+        ${r.areasOptimizar.map(p => `<span class="tag tag-warn">${p}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="result-block">
+      <h3>Recomendaciones</h3>
+      <ul class="recs-list">
+        ${r.recomendaciones.map(rec => `<li>${rec}</li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="result-block">
+      <h3>Añade en tu próxima analítica</h3>
+      <div class="tags-wrap">
+        ${r.proximosAnalisis.map(p => `<span class="tag tag-warn">${p}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      Este informe es orientativo y educativo. No constituye diagnóstico médico ni reemplaza la consulta con un profesional sanitario. Consulta siempre con tu médico antes de realizar cambios en tu salud.
+    </div>
+
+    <button class="btn-new" onclick="resetAnalyzer()">Analizar otra analítica</button>
+  `;
+}
+
+function resetAnalyzer() {
+  document.querySelectorAll('input[type=number]').forEach(i => i.value = '');
+  document.getElementById('upload-label').textContent = 'Arrastra tu PDF aquí o haz clic';
+  document.getElementById('analyze-btn').disabled = false;
+  fileB64 = null; fileType = null;
+  showPage('analyzer');
+}
+</script>
+</body>
+</html>
